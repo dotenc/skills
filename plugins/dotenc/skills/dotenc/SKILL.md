@@ -1,13 +1,13 @@
 ---
 name: dotenc
-description: Operate dotenc encrypted environments and access control in repositories that use dotenc (application repos using dotenc, not the dotenc source code repository itself). Use when users need to initialize dotenc, create/edit/list environments, run commands with injected secrets, manage public keys, grant/revoke access, offboard teammates, or troubleshoot dotenc CLI workflows.
+description: Operate dotenc encrypted environments and access control in repositories that use dotenc (application repos using dotenc, not the dotenc source code repository itself). Use when users need to initialize dotenc, create/edit/list environments, run commands with injected secrets, manage public keys, grant/revoke access, offboard teammates, plan or configure CI/CD deployments (including Coolify), or troubleshoot dotenc CLI workflows.
 allowed-tools: Bash, Read, Glob, Grep
 ---
 
 # Dotenc Skill
 
-Validated against dotenc CLI `0.14.1`. Check `dotenc --version` first; do not
-assume newer commands exist on older installations.
+Validated against dotenc CLI `0.14.1`. Check `dotenc --version` before local
+CLI operations. Do not assume newer commands exist on older installations.
 This skill is for operating dotenc in repositories that consume dotenc.
 
 ## Security posture (read first)
@@ -24,6 +24,9 @@ This skill is for operating dotenc in repositories that consume dotenc.
 - Require explicit authorization for the target and scope of access changes, rotation, and deletion. A clear user request already supplies that authorization; ask only if scope is missing.
 
 ## Start with safe local checks
+
+For deployment questions, start with **CI/CD deployments** below. Advice alone
+does not require local CLI access or changes to keys, environments or providers.
 
 If `dotenc` is installed, verify the local state first:
 
@@ -147,7 +150,22 @@ requires rotating affected external credentials and considering Git access.
 
 `dotenc key remove` only removes the `.pub` file — it does **not** revoke environment access or rotate data keys. Use it only when you intentionally want to remove the key file without touching environment access.
 
-### Add a CI/CD key
+### CI/CD deployments
+
+Before advising on or configuring a deployment, identify which service builds
+the app and where it runs. Open the [provider runbooks](https://dotenc.org/docs/ci/providers/)
+and read the applicable guide for each stage **before** choosing an identity,
+setting secrets, or writing deployment configuration. Follow the selected path
+even when a different service triggers the build.
+
+If there is no matching runbook, check the [CI/CD overview](https://dotenc.org/docs/ci/overview/)
+and the provider's official documentation. If you cannot verify the deployment
+path, explain what is missing and pause provider-specific advice or changes.
+
+#### Add a CI/CD key
+
+Grant access only to the service that needs to decrypt at that stage. Replace
+`ci` and `production` with the authorized identity and environment.
 
 ```bash
 dotenc key add ci --from-file /path/to/ci.pub
@@ -174,10 +192,30 @@ DOTENC_PRIVATE_KEY_PASSPHRASE=<passphrase>
 Prefer `dotenc run --strict -e <environment> <command> [args...]` in CI so a
 missing or undecryptable environment fails before the build proceeds.
 
+#### Coolify
+
+Read [docs/COOLIFY.md](https://github.com/dotenc/dotenc/blob/main/docs/COOLIFY.md)
+and follow the [official Coolify deployment guide](https://dotenc.org/docs/ci/coolify/).
+
+- Give each Coolify application a dedicated dotenc identity with access only to
+  its target environment. Separate preview and production keys. Never reuse a
+  developer's key or another provider's key.
+- For servers and workers, run dotenc at runtime by default. Include the CLI,
+  `.dotenc/` and the selected `.env.*.enc` files in the final image and wrap
+  the existing start command with `dotenc run --strict -e <environment>`.
+- Store only the dotenc bootstrap secrets in Coolify. Set `DOTENC_PRIVATE_KEY_BASE64`
+  and add `DOTENC_PRIVATE_KEY_PASSPHRASE` only for a passphrase-protected key.
+  Enable [runtime access](https://coolify.io/docs/applications/configuration/environment-variables)
+  and disable build access by default. Never copy application values
+  from the encrypted environment into Coolify variables or secrets.
+- Only decrypt at build time when the build requires it. Verify that Docker
+  BuildKit secrets are active and never pass keys as build arguments. Only
+  intentionally public values may reach browser or static output.
+
 #### GitHub Actions notes
 
-For GitHub Actions, prefer the reusable `dotenc/*-action@v1` wrappers when
-available:
+Follow the [GitHub Actions runbook](https://dotenc.org/docs/ci/github-actions/)
+and prefer the reusable `dotenc/*-action@v1` wrappers when available:
 
 - `dotenc/setup-action@v1` installs dotenc.
 - `dotenc/run-action@v1` runs one command under `dotenc run --strict`.
@@ -198,10 +236,8 @@ exports and file writes allowlisted.
 
 #### Expo / EAS CI notes
 
-For Expo apps built on EAS, check the runbook before giving setup instructions:
-
-- Provider runbooks: https://github.com/dotenc/dotenc#provider-runbooks
-- Expo / EAS runbook: https://github.com/dotenc/dotenc/blob/main/docs/EXPO_EAS.md
+For Expo apps built on EAS, read [docs/EXPO_EAS.md](https://github.com/dotenc/dotenc/blob/main/docs/EXPO_EAS.md)
+and follow the [Expo / EAS runbook](https://dotenc.org/docs/ci/expo-eas/).
 
 Key points to apply directly:
 
@@ -304,7 +340,7 @@ Git. In local mode, the same bootstrap secret(s) belong to GitHub instead.
 - If commands fail with project-not-initialized errors, explain the missing setup; initialize only if setup is within the user request.
 - If `dotenc run` reports no environment, pass `-e <environment>` or set `DOTENC_ENV`.
 - If agent-driven editing fails, inspect sanitized error codes inside the local wrapper described above; never surface decrypted stdout.
-- If update notifications should be disabled in CI/noisy environments, set `DOTENC_SKIP_UPDATE_CHECK=1`.
+- `dotenc run` performs no automatic update check; do not add update-skip variables to agent commands. `DOTENC_SKIP_UPDATE_CHECK` controls only the VS Code extension's separate CLI-version check, and `SKIP_DOTENC_UPDATE_CHECK` is unsupported.
 - If identity cannot be resolved for `dotenc dev`, run `dotenc whoami` and ensure your key exists in `.dotenc/`.
 - For passphrase-protected keys, use the supported passphrase/provider flow or import the corresponding public key. Do not remove passphrase protection as an automatic workaround.
 - Environment names are cryptographic context: use `dotenc env rename`, never rename `.env.*.enc` with filesystem operations.

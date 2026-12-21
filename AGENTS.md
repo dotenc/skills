@@ -22,7 +22,9 @@ This repository contains the official agent-agnostic skills for dotenc.
   `.env` files.
 - Keep installation and update work outside operational skills. Skills should
   hand those actions back to the user through official dotenc documentation.
-- Prefer links to canonical dotenc documentation over copied provider runbooks.
+- Link to the official [provider runbooks](https://dotenc.org/docs/ci/providers/).
+  Keep the instruction to read the applicable runbook before deployment advice
+  or configuration. Preserve each provider's build and runtime boundaries.
 - Use ASCII unless an existing file requires another character set.
 - Use Bun 1.3.14 for build and validation scripts.
 - Edit operational instructions only in `skills/`, then run `bun run build`.
@@ -38,6 +40,11 @@ This repository contains the official agent-agnostic skills for dotenc.
 ## Validation
 
 - List discoverable skills: `npx skills add . --list`
+- After skill changes merge into `main`, run
+  `npx skills add dotenc/skills --skill dotenc` from a clean temporary directory
+  to trigger a skills.sh refresh. Verify the installed skill against the merged
+  source and check [the public listing](https://skills.sh/dotenc/skills/dotenc)
+  separately. Listing skills with `--list` skips installation.
 - Packaging: `bun run check` and `bun run test`.
 - CLI workflows: `DOTENC_TEST_CLI=/absolute/path/to/dist/cli.js bun run test:cli`.
   This generates disposable identities in a temporary home and removes them.
