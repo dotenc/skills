@@ -340,7 +340,7 @@ Git. In local mode, the same bootstrap secret(s) belong to GitHub instead.
 - If commands fail with project-not-initialized errors, explain the missing setup; initialize only if setup is within the user request.
 - If `dotenc run` reports no environment, pass `-e <environment>` or set `DOTENC_ENV`.
 - If agent-driven editing fails, inspect sanitized error codes inside the local wrapper described above; never surface decrypted stdout.
-- If update notifications should be disabled in CI/noisy environments, set `DOTENC_SKIP_UPDATE_CHECK=1`.
+- `dotenc run` performs no automatic update check; do not add update-skip variables to agent commands. `DOTENC_SKIP_UPDATE_CHECK` controls only the VS Code extension's separate CLI-version check, and `SKIP_DOTENC_UPDATE_CHECK` is unsupported.
 - If identity cannot be resolved for `dotenc dev`, run `dotenc whoami` and ensure your key exists in `.dotenc/`.
 - For passphrase-protected keys, use the supported passphrase/provider flow or import the corresponding public key. Do not remove passphrase protection as an automatic workaround.
 - Environment names are cryptographic context: use `dotenc env rename`, never rename `.env.*.enc` with filesystem operations.

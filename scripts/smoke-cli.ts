@@ -14,7 +14,7 @@ const home = join(fixture, "home");
 const environment = {
   PATH: process.env.PATH!, HOME: home, USERPROFILE: home,
   XDG_CONFIG_HOME: join(home, ".config"), XDG_CACHE_HOME: join(home, ".cache"),
-  DOTENC_SKIP_UPDATE_CHECK: "1", NO_COLOR: "1", CI: "true",
+  NO_COLOR: "1", CI: "true",
 };
 
 function run(args: string[], input?: string) {
@@ -52,7 +52,9 @@ try {
   check("in-memory edit and strict child injection");
 
   success(["env", "encrypt", "personal.alice", "--stdin", "--json"], "PLUGIN_SMOKE_VALUE=dummy-personal\n");
-  assert.equal(success(["dev", "--profile", "alice", process.execPath, probe, "dummy-personal"]).trim(), "injection-ok");
+  // Released 0.14.1 may prepend an update notice even with piped IO. The
+  // child's exit status and final sentinel verify the injected environment.
+  assert.equal(success(["dev", "--profile", "alice", process.execPath, probe, "dummy-personal"]).trim().split("\n").at(-1), "injection-ok");
   check("personal profile overrides development");
 
   success(["key", "add", "bob", "--from-private-key", "bob"]);
